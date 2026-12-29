@@ -1,0 +1,7 @@
+{
+  "extends": "../../packages/typescript-config/worker.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src", "tests", "cloudflare.config.ts", "vitest.config.ts"]
+}

@@ -1,4 +1,8 @@
 node_modules/
 .astro/
+.cloudflare/
+.turbo/
+.wrangler/
+dist/
 # Agent worktrees are other checkouts of this repository.
 .claude/worktrees/

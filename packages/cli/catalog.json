@@ -25,6 +25,7 @@
     "eslint-plugin-turbo": "2.11.10",
     "globals": "17.13.0",
     "hono": "4.13.13",
+    "jose": "6.2.3",
     "lint-staged": "17.6.0",
     "markdownlint-cli2": "0.24.0",
     "markdownlint-rule-relative-links": "5.1.4",

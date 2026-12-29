@@ -1,0 +1,31 @@
+{
+  "name": "@williecubed/turbo-cache",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Private WillieCubed Turborepo remote cache backed by Cloudflare Workers and R2.",
+  "scripts": {
+    "build": "cf build",
+    "dev": "cf dev",
+    "deploy": "cf deploy",
+    "lint": "eslint . --max-warnings 0",
+    "check-types": "tsc --noEmit",
+    "test": "vitest run",
+    "clean": "rm -rf dist .turbo .wrangler .cloudflare coverage *.tsbuildinfo"
+  },
+  "dependencies": {
+    "hono": "catalog:",
+    "jose": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "catalog:",
+    "@williecubed/eslint-config": "workspace:*",
+    "@williecubed/typescript-config": "workspace:*",
+    "cf": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "wrangler": "catalog:"
+  }
+}
