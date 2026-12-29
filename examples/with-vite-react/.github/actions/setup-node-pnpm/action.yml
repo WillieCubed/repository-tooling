@@ -31,10 +31,13 @@ runs:
         NODE_AUTH_TOKEN: ${{ github.token }}
 
     - name: Request Turbo remote cache token
-      if: env.ACTIONS_ID_TOKEN_REQUEST_URL != '' && env.TURBO_TOKEN == ''
       shell: bash
       run: |
         set -euo pipefail
+        if [ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ] || [ -n "${TURBO_TOKEN:-}" ]; then
+          echo "Skipping Turbo OIDC token request (OIDC unavailable or TURBO_TOKEN already set)."
+          exit 0
+        fi
         if response="$(curl --fail --silent --show-error --max-time 10 \
           -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
           "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https%3A%2F%2Fturbo-cache.willie.page")" \
@@ -42,6 +45,7 @@ runs:
           && [ -n "$token" ]; then
           echo "::add-mask::$token"
           echo "TURBO_TOKEN=$token" >> "$GITHUB_ENV"
+          echo "Obtained Turbo remote cache OIDC token."
         else
           echo "::warning::Could not obtain Turbo remote cache OIDC token; continuing with local cache."
         fi
