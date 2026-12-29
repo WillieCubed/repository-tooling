@@ -19,7 +19,7 @@
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "test": "node --import tsx --test --test-concurrency=1 'tests/**/*.test.mjs' && pnpm --filter @williecubed/web-platform test",
+    "test": "node --import tsx --test --test-concurrency=1 'tests/**/*.test.mjs' && pnpm --filter @williecubed/web-platform test && pnpm --filter @williecubed/mcp-worker test",
     "prepare": "git config --local core.hooksPath .githooks 2>/dev/null || true",
     "standards:status": "node standards/status.ts"
   },

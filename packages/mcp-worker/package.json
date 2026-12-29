@@ -1,0 +1,31 @@
+{
+  "name": "@williecubed/mcp-worker",
+  "version": "0.0.4",
+  "description": "RFC 9728 discovery, RFC 8707 bearer verification, and DNS-rebinding guards for WillieCubed MCP Workers.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/WillieCubed/repository-tooling.git",
+    "directory": "packages/mcp-worker"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "vitest": "4.1.11"
+  }
+}
