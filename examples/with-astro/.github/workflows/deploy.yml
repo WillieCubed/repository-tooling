@@ -13,6 +13,8 @@ permissions:
   contents: read
   # Installs @williecubed/* from GitHub Packages with the workflow token.
   packages: read
+  # Grants the reusable CI workflow permission to request a Turbo cache OIDC token.
+  id-token: write
 
 concurrency:
   group: deploy-${{ github.ref }}

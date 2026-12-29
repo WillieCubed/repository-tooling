@@ -12,6 +12,8 @@ permissions:
   contents: read
   # Installs @williecubed/* from GitHub Packages with the workflow token.
   packages: read
+  # Authenticates CI against https://turbo-cache.willie.page with GitHub OIDC.
+  id-token: write
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -35,6 +37,9 @@ jobs:
 
       - name: Check
         run: pnpm check
+        env:
+          TURBO_TEAM: ${{ github.event.repository.name }}
+          TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
 
       - name: Dependency audit
         run: pnpm audit --audit-level=high

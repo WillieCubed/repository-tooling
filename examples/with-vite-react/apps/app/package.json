@@ -17,10 +17,10 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@williecubed/eslint-config": "0.0.4",
-    "@williecubed/playwright-config": "0.0.4",
-    "@williecubed/typescript-config": "0.0.4",
-    "@williecubed/vitest-config": "0.0.4",
+    "@williecubed/eslint-config": "0.0.5",
+    "@williecubed/playwright-config": "0.0.5",
+    "@williecubed/typescript-config": "0.0.5",
+    "@williecubed/vitest-config": "0.0.5",
     "@playwright/test": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",

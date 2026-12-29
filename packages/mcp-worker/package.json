@@ -1,6 +1,6 @@
 {
   "name": "@williecubed/mcp-worker",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "RFC 9728 discovery, RFC 8707 bearer verification, and DNS-rebinding guards for WillieCubed MCP Workers.",
   "license": "MIT",
   "type": "module",
