@@ -57,3 +57,22 @@ When `allowedHosts` is provided, `validateMcpHostHeader` checks the incoming `Ho
 HTTP `403`. When `allowedOrigins` is provided, `validateMcpOriginHeader` allows requests with no
 `Origin` header (standard for CLI, server, and `stdio` bridge callers), rejects opaque `null` and
 unparseable origins, and allows only listed hostnames or explicit `<scheme>://*` extension patterns.
+
+## MCP App brand contract (SEP-1865)
+
+Every WillieCubed `ui://` resource served with `text/html;profile=mcp-app` builds its shell and
+inline styles from `@williecubed/brand` rather than hand-authoring colors, type scales, or control
+shapes.
+
+- Build the `<head>` with `mcpAppHeadHtml({ title, siteOrigin, extraCss })` so the document embeds
+  `BRAND_TOKENS_CSS` and `BRAND_EMBED_CSS` and loads `Atkinson Hyperlegible Next` and
+  `Atkinson Hyperlegible Mono`.
+- Declare `_meta.ui.csp` with `mcpAppResourceCsp({ siteUrl })` so hosts permit loading fonts from
+  Google Fonts and optional same-origin `/fonts` assets.
+- Render icons with `brandIconSvg(name, options)` so badges, notices, and actions use the canonical
+  24x24 icon registry.
+- Switch light and dark schemes by setting `document.documentElement.dataset.theme` to `'light'` or
+  `'dark'`, allowing CSS `light-dark()` tokens to update without letting host CSS variables
+  overwrite `--wc-*` color roles.
+- Use sentence case for labels, chips, badges, and headings. Never introduce raw hex palettes,
+  framework defaults, or `text-transform: uppercase`.
