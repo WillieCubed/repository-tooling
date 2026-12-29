@@ -19,6 +19,7 @@ reference pages record facts and contracts, and explanation gives the reasoning.
 - [Documentation standard](reference/documentation-standard.md)
 - [Engineering rules](reference/engineering-rules.md)
 - [Identity](reference/identity.md)
+- [MCP edge contract](reference/mcp.md)
 - [GitHub personal accounts](reference/github-personal-accounts.md)
 - [Infrastructure conventions](reference/infrastructure-conventions.md)
 - [Personal web apps](reference/personal-web-apps.md)
