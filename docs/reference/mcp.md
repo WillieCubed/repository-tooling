@@ -7,15 +7,17 @@ weak token validation or broken OAuth discovery paths.
 
 ## Protected Resource Metadata (RFC 9728)
 
-Each MCP server serves OAuth 2.0 Protected Resource Metadata at the path-aware RFC 9728 address:
+WillieCubed Workers mount their MCP Streamable HTTP endpoint at `/mcp` (`DEFAULT_MCP_PATH`), as a
+top-level sibling to `/api`. Each MCP server serves OAuth 2.0 Protected Resource Metadata at the
+path-aware RFC 9728 address:
 
 ```text
 /.well-known/oauth-protected-resource/<resource-path>
 ```
 
-For an MCP endpoint at `https://app.example/api/mcp`, discovery responds at
-`/.well-known/oauth-protected-resource/api/mcp`. A root alias at
-`/.well-known/oauth-protected-resource` may also respond for older clients.
+For an MCP endpoint at `https://app.example/mcp`, discovery responds at
+`/.well-known/oauth-protected-resource/mcp`. A root alias at `/.well-known/oauth-protected-resource`
+may also respond for older clients.
 
 Responses handle:
 

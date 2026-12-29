@@ -3,6 +3,8 @@ import type {
   ProtectedResourceMetadataOptions,
 } from './types.ts';
 
+export const DEFAULT_MCP_PATH = '/mcp';
+
 const METADATA_PREFIX = '/.well-known/oauth-protected-resource';
 
 const CORS_HEADERS: Record<string, string> = {

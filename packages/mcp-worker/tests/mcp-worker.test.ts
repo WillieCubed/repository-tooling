@@ -10,7 +10,7 @@ import {
   type McpAuthInfo,
 } from '../src/index.ts';
 
-const RESOURCE_URL = 'https://metrics.example/api/mcp';
+const RESOURCE_URL = 'https://metrics.example/mcp';
 const ISSUER_URL = 'https://friends.example/api/auth';
 const NOW = 1_800_000_000;
 
@@ -28,10 +28,13 @@ function validAuth(overrides: Partial<McpAuthInfo> = {}): McpAuthInfo {
 describe('protectedResourceMetadataResponse', () => {
   it('builds path-aware RFC 9728 URLs', () => {
     expect(getProtectedResourceMetadataPath(RESOURCE_URL)).toBe(
-      '/.well-known/oauth-protected-resource/api/mcp',
+      '/.well-known/oauth-protected-resource/mcp',
     );
     expect(getProtectedResourceMetadataUrl(RESOURCE_URL)).toBe(
-      'https://metrics.example/.well-known/oauth-protected-resource/api/mcp',
+      'https://metrics.example/.well-known/oauth-protected-resource/mcp',
+    );
+    expect(getProtectedResourceMetadataPath('https://example.test/v1/mcp')).toBe(
+      '/.well-known/oauth-protected-resource/v1/mcp',
     );
   });
 
@@ -44,7 +47,7 @@ describe('protectedResourceMetadataResponse', () => {
     };
 
     const res = protectedResourceMetadataResponse(
-      new Request('https://metrics.example/.well-known/oauth-protected-resource/api/mcp'),
+      new Request('https://metrics.example/.well-known/oauth-protected-resource/mcp'),
       options,
     );
     expect(res?.status).toBe(200);
@@ -63,7 +66,7 @@ describe('protectedResourceMetadataResponse', () => {
     expect(alias?.status).toBe(200);
 
     const preflight = protectedResourceMetadataResponse(
-      new Request('https://metrics.example/.well-known/oauth-protected-resource/api/mcp', {
+      new Request('https://metrics.example/.well-known/oauth-protected-resource/mcp', {
         method: 'OPTIONS',
       }),
       options,
@@ -72,7 +75,7 @@ describe('protectedResourceMetadataResponse', () => {
     expect(preflight?.headers.get('access-control-allow-origin')).toBe('*');
 
     const post = protectedResourceMetadataResponse(
-      new Request('https://metrics.example/.well-known/oauth-protected-resource/api/mcp', {
+      new Request('https://metrics.example/.well-known/oauth-protected-resource/mcp', {
         method: 'POST',
       }),
       options,
@@ -81,7 +84,7 @@ describe('protectedResourceMetadataResponse', () => {
     expect(post?.headers.get('allow')).toBe('GET, OPTIONS');
 
     const miss = protectedResourceMetadataResponse(
-      new Request('https://metrics.example/api/mcp'),
+      new Request('https://metrics.example/mcp'),
       options,
     );
     expect(miss).toBeUndefined();
@@ -102,7 +105,7 @@ describe('verifyMcpBearerRequest', () => {
     const challenge = result.response.headers.get('www-authenticate') ?? '';
     expect(challenge).toContain('scope="metrics:read"');
     expect(challenge).toContain(
-      'resource_metadata="https://metrics.example/.well-known/oauth-protected-resource/api/mcp"',
+      'resource_metadata="https://metrics.example/.well-known/oauth-protected-resource/mcp"',
     );
   });
 
@@ -111,7 +114,7 @@ describe('verifyMcpBearerRequest', () => {
       validAuth({ expiresAt: NOW - 1 }),
       validAuth({ expiresAt: undefined }),
       validAuth({ resource: undefined }),
-      validAuth({ resource: new URL('https://other.example/api/mcp') }),
+      validAuth({ resource: new URL('https://other.example/mcp') }),
     ];
     for (const auth of cases) {
       const result = await verifyMcpBearerRequest(

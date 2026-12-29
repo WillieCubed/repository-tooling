@@ -5,6 +5,7 @@ export {
   verifyMcpBearerRequest,
 } from './bearer.ts';
 export {
+  DEFAULT_MCP_PATH,
   buildProtectedResourceMetadata,
   getProtectedResourceMetadataPath,
   getProtectedResourceMetadataUrl,
