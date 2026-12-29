@@ -1,0 +1,43 @@
+name: Deploy Turbo cache
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/turbo-cache/**'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-turbo-cache
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy willie-turbo-cache
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node + pnpm
+        uses: ./.github/actions/setup-node-pnpm
+
+      - name: Verify turbo-cache
+        run: |
+          pnpm --filter @williecubed/turbo-cache test
+          pnpm --filter @williecubed/turbo-cache check-types
+          pnpm --filter @williecubed/turbo-cache lint
+
+      - name: Deploy Worker
+        run: pnpm --filter @williecubed/turbo-cache exec cf deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
