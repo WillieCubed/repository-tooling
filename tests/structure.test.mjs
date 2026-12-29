@@ -185,7 +185,7 @@ test('source and generated repositories pin audited transitive fixes', async () 
     const workspace = await readFile(path.join(root, directory, 'pnpm-workspace.yaml'), 'utf8');
     assert.match(
       workspace,
-      /^overrides:\n {2}sharp: 0\.35\.5\n {2}smol-toml: 1\.8\.0\n {2}svgo: 4\.1\.0\n {2}undici: 7\.30\.1$/m,
+      /^overrides:\n {2}'@emnapi\/runtime': 1\.11\.3\n {2}cross-spawn: 7\.1\.1\n {2}domutils: 4\.1\.2\n {2}re2js: 2\.12\.0\n {2}sharp: 0\.35\.5\n {2}smol-toml: 1\.8\.0\n {2}svgo: 4\.1\.0\n {2}undici: 7\.30\.1\n {2}ws: 8\.23\.4$/m,
     );
   }
 });
