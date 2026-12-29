@@ -205,7 +205,9 @@ function registryFindings(cwd, packageJson, report) {
   else if (process.env.CI) report.pass(label, 'the setup action authenticates installs in CI');
   else {
     const token = output('pnpm', ['config', 'get', `//${REGISTRY}/:_authToken`], cwd);
-    if (token && token !== 'undefined') report.pass(label, `pnpm has a token for ${REGISTRY}`);
+    const tokenHelper = output('pnpm', ['config', 'get', `//${REGISTRY}/:tokenHelper`], cwd);
+    if ((token && token !== 'undefined') || (tokenHelper && tokenHelper !== 'undefined'))
+      report.pass(label, `pnpm has a token for ${REGISTRY}`);
     else
       report.fail(
         label,
