@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { CliError } from './arguments.mjs';
+import { BUILD_OUTPUT, migrate } from './d1-migrations.mjs';
 import { exists, readJson } from './files.mjs';
 import { findManifests } from './platform/manifest.mjs';
 import { platformBootstrap, platformPreflight } from './platform/index.mjs';
@@ -362,7 +363,8 @@ export async function bootstrap({ cwd, options = {} }) {
 }
 
 /**
- * Build, then deploy: the same steps every deployable repository runs. An app
+ * Build, migrate, then deploy: the same steps every deployable repository runs.
+ * Pending D1 migrations go in before any new code. An app
  * with `cloudflare.config.ts` deploys with `cf deploy`; an app with only a
  * wrangler config deploys with `wrangler deploy`, the legacy path. Every
  * deployable deploys, or just the one `--filter` names.
@@ -384,9 +386,17 @@ export async function deploy({ cwd, options }) {
 
   const commit = deploymentCommit(cwd);
 
+  // An old Build Output could name a database the config no longer uses.
+  for (const { target } of targets)
+    await rm(path.join(cwd, target, BUILD_OUTPUT), { recursive: true, force: true });
+
   process.stdout.write('pnpm build\n');
   const build = spawnSync('pnpm', ['build'], { cwd, stdio: 'inherit' });
   if (build.status !== 0) throw new CliError('deploy: build failed', build.status ?? 1);
+
+  if (deploymentCommit(cwd) !== commit)
+    throw new CliError('deploy: repository changed after the production build.', 2);
+  await migrate(cwd, targets, options.dryRun);
 
   for (const { target, tool } of targets) {
     if (deploymentCommit(cwd) !== commit)

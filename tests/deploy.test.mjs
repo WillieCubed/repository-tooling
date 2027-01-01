@@ -11,6 +11,7 @@ import {
   deployables,
   wranglerDeployArguments,
 } from '../packages/cli/src/lib/operate.mjs';
+import { migrationArguments } from '../packages/cli/src/lib/d1-migrations.mjs';
 
 const commit = 'a'.repeat(40);
 const cli = path.resolve(import.meta.dirname, '../packages/cli/src/cli.mjs');
@@ -130,13 +131,15 @@ test('the repository root is a deployable when it has a config, and comes first'
  * A committed repository with a cf app and a legacy app, and a pnpm that
  * records each call (its directory, then each argument) instead of running.
  */
-async function deployableRepository() {
+async function deployableRepository(extra = {}) {
   const repository = await scratch('deploy-repository-');
   await files(repository, {
     'package.json': '{ "name": "deploy-fixture", "private": true }\n',
     'apps/site/cloudflare.config.ts': 'export default {};\n',
     'apps/site/wrangler.jsonc': '{}\n',
     'apps/legacy/wrangler.jsonc': '{}\n',
+    '.gitignore': '.cloudflare/\n',
+    ...extra,
   });
   const git = (...args) => {
     const result = spawnSync(
@@ -165,26 +168,44 @@ async function deployableRepository() {
   const log = path.join(bin, 'calls.log');
   await writeFile(
     path.join(bin, 'pnpm'),
-    `#!/bin/sh\n{ printf '%s' "$(pwd -P)"; for a in "$@"; do printf '\\t%s' "$a"; done; echo; } >> '${log}'\n`,
+    `#!/bin/sh\n{ printf '%s' "$(pwd -P)"; for a in "$@"; do printf '\\t%s' "$a"; done; echo; } >> '${log}'
+case "$*" in
+  build) [ -z "$BUILT" ] || { mkdir -p "$(dirname "$OUTPUT")"; printf '%s' "$BUILT" > "$OUTPUT"; } ;;
+  'exec cf build') mkdir -p .cloudflare/output/v1/workers/default; printf '%s' "$CF_BUILT" > .cloudflare/output/v1/workers/default/worker.config.json ;;
+  *'migrations apply'*) exit "\${MIGRATE_STATUS:-0}" ;;
+esac
+`,
   );
   await chmod(path.join(bin, 'pnpm'), 0o755);
 
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
   delete env.GITHUB_SHA;
-  const run = async (...args) => {
+  const attempt = async (args, variables = {}) => {
     await writeFile(log, '');
-    const result = spawnSync(process.execPath, [cli, 'deploy', ...args], {
+    const { status, stdout, stderr } = spawnSync(process.execPath, [cli, 'deploy', ...args], {
       cwd: repository,
       encoding: 'utf8',
-      env,
+      env: {
+        ...env,
+        OUTPUT: path.join(
+          repository,
+          'apps/site/.cloudflare/output/v1/workers/default/worker.config.json',
+        ),
+        ...variables,
+      },
     });
-    assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
-    return (await readFile(log, 'utf8'))
+    const calls = (await readFile(log, 'utf8'))
       .trim()
       .split('\n')
       .map((line) => line.split('\t'));
+    return { status, text: `${stdout}\n${stderr}`, calls };
   };
-  return { repository, head: git('rev-parse', 'HEAD'), run };
+  const run = async (...args) => {
+    const { status, text, calls } = await attempt(args);
+    assert.equal(status, 0, text);
+    return calls;
+  };
+  return { repository, head: git('rev-parse', 'HEAD'), run, attempt };
 }
 
 test('cube deploy builds once, then runs cf deploy in a cf app and wrangler deploy in a legacy one', async () => {
@@ -198,4 +219,68 @@ test('cube deploy builds once, then runs cf deploy in a cf app and wrangler depl
     [repository, 'build'],
     [path.join(repository, 'apps/site'), 'exec', 'cf', 'deploy', '--message', `Commit ${head}`],
   ]);
+});
+
+const migration = { 'apps/site/migrations/0001_init.sql': 'CREATE TABLE a (b);\n' };
+const database = '258e7156-aa27-4a35-ba6f-0a4731eaedf7';
+const worker = (...ids) =>
+  JSON.stringify({
+    env: Object.fromEntries(ids.map((id, index) => [`DB${index}`, { type: 'd1', id }])),
+  });
+
+test('cube deploy records a restore point and applies migrations before any app deploys', async () => {
+  const { repository, head, attempt } = await deployableRepository(migration);
+  const site = path.join(repository, 'apps/site');
+  const { status, text, calls } = await attempt([], { BUILT: worker(database) });
+  assert.equal(status, 0, text);
+  assert.deepEqual(calls, [
+    [repository, 'build'],
+    ...migrationArguments(database).map((args) => [site, ...args]),
+    [path.join(repository, 'apps/legacy'), ...wranglerDeployArguments(head, false)],
+    [site, ...cfDeployArguments(head, false)],
+  ]);
+});
+
+test('a failed migration stops the deploy', async () => {
+  const { attempt } = await deployableRepository(migration);
+  const { status, text, calls } = await attempt([], {
+    BUILT: worker(database),
+    MIGRATE_STATUS: '1',
+  });
+  assert.equal(status, 1);
+  assert.match(text, /nothing was deployed/);
+  assert.ok(!calls.some((call) => call.includes('deploy')));
+});
+
+test('a dry run names the database and leaves it alone', async () => {
+  const { attempt } = await deployableRepository(migration);
+  const { status, text, calls } = await attempt(['--dry-run'], { BUILT: worker(database) });
+  assert.equal(status, 0, text);
+  assert.match(text, new RegExp(`would apply pending migrations to D1 ${database}`));
+  assert.ok(!calls.some((call) => call.includes('d1')));
+});
+
+test('an app whose cached build left no output is built again to find its database', async () => {
+  const { repository, attempt } = await deployableRepository(migration);
+  const site = path.join(repository, 'apps/site');
+  // Left over from an earlier build, and naming a database the config no longer uses.
+  await files(site, {
+    '.cloudflare/output/v1/workers/default/worker.config.json': worker('old'),
+  });
+  const { status, text, calls } = await attempt([], { CF_BUILT: worker(database) });
+  assert.equal(status, 0, text);
+  assert.deepEqual(calls.slice(1, 4), [
+    [site, 'exec', 'cf', 'build'],
+    ...migrationArguments(database).map((args) => [site, ...args]),
+  ]);
+});
+
+test('migrations need one D1 database, and an app without D1 skips them', async () => {
+  const { attempt } = await deployableRepository(migration);
+  const two = await attempt([], { BUILT: worker(database, 'another') });
+  assert.equal(two.status, 2);
+  assert.match(two.text, /exactly one D1 binding/);
+  const none = await attempt([], { BUILT: worker() });
+  assert.equal(none.status, 0, none.text);
+  assert.ok(!none.calls.some((call) => call.includes('d1')));
 });

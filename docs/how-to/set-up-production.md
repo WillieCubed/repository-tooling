@@ -255,9 +255,9 @@ which an account API token cannot read.
    Click "Create Token", then "Create Custom Token".
 2. Name it `<site> deploy (GitHub Actions)`, such as `party.willie.page deploy (GitHub Actions)`.
 3. Under "Permissions", add these rows: "Account", "Workers Scripts", "Edit"; "Account", "Account
-   Settings", "Read"; and "Zone", "Workers Routes", "Edit". Add "Account", "D1", "Edit" only if the
-   deploy workflow applies migrations, and "Account", "Workers R2 Storage", "Edit" only if it writes
-   to a bucket.
+   Settings", "Read"; and "Zone", "Workers Routes", "Edit". Add "Account", "D1", "Edit" if an app
+   has a `migrations/` directory, because deploying applies them, and "Account", "Workers R2
+   Storage", "Edit" only if it writes to a bucket.
 4. Under "Zone Resources", choose "Include", then "Specific zone", then the site's zone, such as
    `willie.page`.
 5. Leave the expiration empty, so deploys keep working. Click "Continue to summary", then "Create

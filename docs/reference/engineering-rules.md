@@ -23,9 +23,9 @@ TypeScript stays on version 6 because typescript-eslint's type-aware rules do no
 7 yet. The [lint decision](../explanation/decisions/eslint-and-prettier.md) says when that changes.
 
 A new Cloudflare app is a cf project: `cloudflare.config.ts` beside its `package.json`, with `cf`
-and `@cloudflare/vite-plugin` as `catalog:` dev dependencies, and `cube deploy` runs `cf deploy` for
-it. An app with only a wrangler config still deploys with Wrangler, the legacy path, until it moves
-with `cf migrate`.
+and `@cloudflare/vite-plugin` as `catalog:` dev dependencies, and `cube deploy` applies its D1
+migrations and runs `cf deploy` for it. Nobody applies them by hand. An app with only a wrangler
+config still deploys with Wrangler, the legacy path, until it moves with `cf migrate`.
 
 ## Types
 

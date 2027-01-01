@@ -13,7 +13,7 @@ It needs Node.js 24.20 or newer on the 24 line, and git.
 | `cube preflight`              | Check Node, pnpm, dependencies, git hooks, scopes, GitHub CLI, Cloudflare                                | 0 pass, 1 fail               |
 | `cube preflight --production` | The same, then report whether production has everything `platform.json` declares; changes nothing        | 0 ready, 1 not ready         |
 | `cube check [name ...]`       | The shared repository-shape rules: `filenames`, `contract`, `debt`, `owned`, `platform` (all by default) | 0 pass, 1 fail, 2 bad usage  |
-| `cube deploy [--filter x]`    | `pnpm build`, then `cf deploy` in every cf project, and `wrangler deploy` in every legacy Wrangler app   | 0 done, 2 nothing to deploy  |
+| `cube deploy [--filter x]`    | `pnpm build`, apply pending D1 migrations, then `cf deploy`, or `wrangler deploy` for a legacy app       | 0 done, 2 nothing to deploy  |
 | `cube update`                 | Write the files the standard owns from the installed release and migrate the repository to it            | 0 done, 1 unreadable file    |
 | `cube self-update`            | Move the repository to the newest published release through one pull request                             | 0 done, 1 failed             |
 | `cube github`                 | Compare this repository's GitHub settings with the standard; `--apply` corrects them                     | 0 match, 1 differs           |
@@ -30,10 +30,22 @@ until every repository has moved, as [Move an app to cf](../how-to/move-an-app-t
 Either way the message is the full commit the build came from, and the deploy stops when the working
 tree has changes or differs from `GITHUB_SHA`.
 
-`cube deploy --dry-run` builds and adds `--dry-run` to each deploy, which builds and validates the
-Worker without uploading it; `--filter apps/worker` limits it to one app. With `--production`,
-`--filter apps/site` (or `site`) limits bootstrap and preflight to that app's `platform.json`;
-`--filter .` picks the one at the root.
+Between the build and the first deploy, `cube deploy` applies the pending D1 migrations of every cf
+project that has `.sql` files in `migrations/`. It reads the database ID from the app's build, so
+`cloudflare.config.ts` stays the only place it is written, and it needs exactly one D1 binding. It
+first prints the database's current Time Travel bookmark. If a migration fails, nothing deploys. To
+undo one, run `pnpm exec cf d1 time-travel restore <database id> --bookmark <bookmark>`, which also
+drops everything written since. Migrations of a legacy Wrangler app are still applied by hand.
+
+The old version of the app keeps running for a moment against the new tables, and stays if the
+deploy itself fails. Add tables and columns in one release, and remove what the old code reads in a
+later one.
+
+`cube deploy --dry-run` names the databases it would migrate without touching them. It builds and
+adds `--dry-run` to each deploy, which builds and validates the Worker without uploading it;
+`--filter apps/worker` limits it to one app. With `--production`, `--filter apps/site` (or `site`)
+limits bootstrap and preflight to that app's `platform.json`; `--filter .` picks the one at the
+root.
 
 `cube update --dry-run` lists what the update would write without writing it. `cube self-update` is
 what the `Standard update` workflow runs; `--dry-run` commits the update on its branch without
