@@ -60,16 +60,21 @@ produced are.
 
 ## Root files
 
-| File          | Contents                                                     |
-| ------------- | ------------------------------------------------------------ |
-| `README.md`   | What the project is, the quick start, and links into `docs/` |
-| `AGENTS.md`   | The standard header sections, then repository-specific rules |
-| `CLAUDE.md`   | A symlink to `AGENTS.md`, never a separate file              |
-| `LICENSE`     | Public repositories only                                     |
-| `SECURITY.md` | Public repositories only: how to report a vulnerability      |
+| File        | Contents                                                     |
+| ----------- | ------------------------------------------------------------ |
+| `README.md` | What the project is, the quick start, and links into `docs/` |
+| `AGENTS.md` | The standard header sections, then repository-specific rules |
+| `CLAUDE.md` | A symlink to `AGENTS.md`, never a separate file              |
+| `LICENSE`   | Public repositories only                                     |
 
-Issue forms and the pull request template come from `WillieCubed/.github`, so repositories do not
-carry copies.
+The issue forms, pull request template, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` and
+`SUPPORT.md` come from `WillieCubed/.github`, so repositories do not carry copies. GitHub shows each
+one in every repository, public or private, that has no file of its own. A repository carries its
+own file only when its text must differ, and its file replaces the shared one completely. GitHub has
+no shared license, so each public repository carries its own.
+
+The source is `community-health/` in this repository. The two issue and pull request entries publish
+to `.github/` there, and the Markdown files publish to its root.
 
 ## Writing rules
 

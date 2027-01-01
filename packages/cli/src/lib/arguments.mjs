@@ -5,20 +5,33 @@ export class CliError extends Error {
   }
 }
 
-const flags = new Set(['--dry-run', '--staged', '--production', '--help']);
-const valued = new Set(['--filter', '--rotate']);
+const flags = new Map([
+  ['--dry-run', 'dryRun'],
+  ['--staged', 'staged'],
+  ['--production', 'production'],
+  ['--all', 'all'],
+  ['--apply', 'apply'],
+  ['--direct-push', 'directPush'],
+]);
+const valued = new Set(['--filter', '--rotate', '--repo', '--required-check']);
 
 /** `<command> [positional...] [--flag] [--option value]`. Unknown options are an error. */
 export function parseArguments(argv) {
   const [first, ...rest] = argv;
   const command = first === '--help' ? 'help' : first;
-  const options = { dryRun: false, staged: false, production: false, positional: [] };
+  const options = {
+    dryRun: false,
+    staged: false,
+    production: false,
+    all: false,
+    apply: false,
+    directPush: false,
+    positional: [],
+  };
 
   for (let index = 0; index < rest.length; index += 1) {
     const argument = rest[index];
-    if (argument === '--dry-run') options.dryRun = true;
-    else if (argument === '--staged') options.staged = true;
-    else if (argument === '--production') options.production = true;
+    if (flags.has(argument)) options[flags.get(argument)] = true;
     else if (argument === '--help') return { command: 'help', options };
     else if (valued.has(argument)) {
       const value = rest[index + 1];
@@ -27,7 +40,7 @@ export function parseArguments(argv) {
       }
       options[argument.slice(2)] = value;
       index += 1;
-    } else if (argument.startsWith('--') && !flags.has(argument)) {
+    } else if (argument.startsWith('--')) {
       throw new CliError(`Unexpected option: ${argument}`, 2);
     } else options.positional.push(argument);
   }

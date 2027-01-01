@@ -41,6 +41,38 @@ additional permissions only for their own supported operations. Actions availabi
 defaults do not establish that an actual candidate job has run, that its workflow is trusted, or
 that executing public contribution code on a persistent personal runner is safe.
 
+## Repository settings
+
+`cube github` compares a repository with the settings below. `--apply` corrects them and reads them
+back.
+
+| Setting                                     | Value               | Applies to |
+| ------------------------------------------- | ------------------- | ---------- |
+| Merge methods                               | Rebase only         | Every repo |
+| Delete branches after merging               | On                  | Every repo |
+| Issues                                      | On                  | Every repo |
+| Wiki                                        | Off; pages are kept | Every repo |
+| Private vulnerability reporting             | On                  | Public     |
+| Secret scanning and push protection         | On                  | Public     |
+| Main branch: deletion and force pushes      | Blocked             | Public     |
+| Main branch: linear history                 | Required            | Public     |
+| Main branch: pull request, merged by rebase | Required            | Public     |
+| Main branch: the repository's own checks    | Required            | Public     |
+
+Squash merges and merge commits are off without exception. New repositories start with all three
+merge methods on, and repositories created from a template do too, so `cube github --all --apply`
+corrects the merge methods on every repository the owner has, except forks and archived ones.
+
+The branch rules are one active ruleset named `personal-standard`. Another ruleset with the same
+rules also passes. `--required-check` names the checks for a repository the first time. A repository
+whose release job pushes to its main branch uses `--direct-push`, which leaves out only the pull
+request rule. The ruleset itself records both choices, and later runs keep them.
+
+GitHub Free has no rulesets for private repositories. There, the merge methods stop a squash merge
+on GitHub, but nothing stops a person with write access from pushing a squashed commit to main.
+
+## Provisioning
+
 Repository provisioning is separate from publication. Creating a missing repository requires an
 explicit owner type (`User` or `Organization`) and visibility (`private` or `public`). Personal
 creation uses the authenticated user's repository endpoint; an organization target uses its

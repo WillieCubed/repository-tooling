@@ -1,15 +1,23 @@
+# What happened
+
+[Describe what you saw, with any error message copied exactly.]
+
+# What you expected
+
+[Describe what should have happened instead.]
+
 # Steps to reproduce
 
-[Describe the shortest sequence that demonstrates the problem.]
+[Describe the fewest steps that show the problem.]
 
-# Expected behavior
+# Version
 
-[Describe what should have happened.]
+[Describe the release or commit you used.]
 
-# Actual behavior
+# Device and system
 
-[Describe what happened instead.]
+[Optional device and operating system, or browser and version.]
 
-# Additional context
+# Logs and screenshots
 
-[Optional screenshots, logs, links, or other useful context.]
+[Optional logs or screenshots, with private data removed.]

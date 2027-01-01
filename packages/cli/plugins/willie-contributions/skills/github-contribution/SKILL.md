@@ -15,7 +15,7 @@ creation command directly.
 
 1. Confirm that the user authorized creating the issue or pull request.
 2. Search the repository for an issue or open pull request covering the work.
-3. Choose the bug, feature, or pull request template from this skill's `assets/`.
+3. Choose the bug, proposal, or pull request template from this skill's `assets/`.
 4. Write complete, concise repository-specific prose. The TL;DR names the outcome a person can use
    or observe; Changes explains the important behavior, constraint, or trade-off without becoming a
    file inventory. Follow-ups and Next Work is always present; it names unfinished product or
@@ -35,7 +35,7 @@ creation command directly.
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/github-create.mjs" issue \
-  --type bug|feature --title <title> --body-file <file> --dry-run
+  --type bug|proposal --title <title> --body-file <file> --dry-run
 
 node "${CLAUDE_PLUGIN_ROOT}/scripts/github-create.mjs" pr \
   --title <conventional-title> --body-file <file> --base main --dry-run

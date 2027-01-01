@@ -1,2 +1,8 @@
 blank_issues_enabled: false
-contact_links: []
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/WillieCubed/.github/blob/main/SECURITY.md
+    about: Report security problems privately, never in an issue.
+  - name: Contributing guide
+    url: https://github.com/WillieCubed/.github/blob/main/CONTRIBUTING.md
+    about: How to propose a change and open a pull request.
