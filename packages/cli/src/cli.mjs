@@ -8,8 +8,9 @@
  *                   with --production, also report production's readiness
  *   cube check      the shared repository-shape rules (filenames, contract, debt,
  *                   owned, platform)
- *   cube deploy     build, then `cf deploy` for every app with cloudflare.config.ts
- *                   (`wrangler deploy` for a legacy app with only a wrangler config)
+ *   cube deploy     build, apply D1 migrations, then `cf deploy` for every app with
+ *                   cloudflare.config.ts (`wrangler deploy` for a legacy app
+ *                   with only a wrangler config)
  *   cube update     write the files the standard owns from this release and
  *                   migrate the repository's own files to it
  *   cube self-update  move the repository to the newest published release
