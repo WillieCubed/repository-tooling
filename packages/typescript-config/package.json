@@ -1,6 +1,6 @@
 {
   "name": "@williecubed/typescript-config",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "description": "TypeScript configurations every personal repository extends.",
   "license": "MIT",
   "repository": {

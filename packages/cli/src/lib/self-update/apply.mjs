@@ -28,6 +28,23 @@ const WORKFLOWS = '.github/workflows';
 const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies'];
 const EXACT_VERSION = /^\d+\.\d+\.\d+$/;
 
+/**
+ * The packages a release of the standard publishes. Others in the same npm scope, such as `brand`,
+ * have their own versions, so an update leaves them alone.
+ */
+export const STANDARD_PACKAGES = new Set(
+  [
+    'cli',
+    'eslint-config',
+    'mcp-worker',
+    'playwright-config',
+    'prettier-config',
+    'typescript-config',
+    'vitest-config',
+    'web-platform',
+  ].map((name) => `${standard.npmScope}/${name}`),
+);
+
 /** Writes a file for git or gh to read, outside the checkout so no repository check sees it. */
 export async function withTemporaryFile(content, use) {
   const directory = await mkdtemp(path.join(os.tmpdir(), `${standard.cliName}-update-`));
@@ -47,13 +64,13 @@ function workspaceManifests(root) {
   return ['.', ...directories].map((directory) => path.join(root, directory, 'package.json'));
 }
 
-/** Sets each exact `@williecubed/*` version in one manifest to `version`; true when one changed. */
+/** Sets each standard package's exact version in one manifest to `version`; true when one changed. */
 function pinManifest(manifest, version) {
   let edited = false;
   for (const field of DEPENDENCY_FIELDS) {
     const dependencies = manifest[field] ?? {};
     for (const [name, range] of Object.entries(dependencies)) {
-      if (!name.startsWith(`${standard.npmScope}/`) || !EXACT_VERSION.test(range)) continue;
+      if (!STANDARD_PACKAGES.has(name) || !EXACT_VERSION.test(range)) continue;
       edited ||= range !== version;
       dependencies[name] = version;
     }
@@ -62,7 +79,7 @@ function pinManifest(manifest, version) {
 }
 
 /**
- * Pins every exact `@williecubed/*` dependency in the workspace to `version`. Returns the manifests
+ * Pins every exact standard package dependency in the workspace to `version`. Returns the manifests
  * it changed.
  */
 export async function pinStandardPackages(root, version) {
