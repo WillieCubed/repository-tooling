@@ -59,9 +59,9 @@ workflow's own token:
   [WillieCubed/template-basic](https://github.com/WillieCubed/template-basic), `examples/with-astro`
   for `template-with-astro`, and `examples/with-vite-react` for `template-with-vite-react`). These
   power GitHub's "Use this template" button.
-- Every other repository moves every `@williecubed/*` dependency to the release and runs that
-  release's own `cube update`, so the release's migrations apply in one pass however old the
-  repository's current release is.
+- Every other repository moves every standard package to the release and runs that release's own
+  `cube update`, so the release's migrations apply in one pass however old the repository's current
+  release is.
 
 From 0.1.0, a patch release's pull request merges itself once `Validate` passes, and a minor
 release's pull request waits for a maintainer to merge it, because a minor release can change how a

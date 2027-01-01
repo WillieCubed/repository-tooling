@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { applyRelease, run } from '../packages/cli/src/lib/self-update/apply.mjs';
+import {
+  applyRelease,
+  run,
+  STANDARD_PACKAGES,
+} from '../packages/cli/src/lib/self-update/apply.mjs';
 import { publishedRelease, repositoryEntry } from '../packages/cli/src/lib/self-update/index.mjs';
 import { proposeRelease } from '../packages/cli/src/lib/self-update/propose.mjs';
 import {
@@ -140,12 +144,28 @@ test('a template repository is regenerated from the example its name gives', () 
   assert.equal(repositoryEntry('wpp', false).kind, 'consumer');
 });
 
+test('an update moves exactly the packages a release publishes', async () => {
+  const directories = await readdir(path.join(root, 'packages'));
+  const names = await Promise.all(
+    directories.map(async (name) => {
+      const manifest = await json(path.join(root, 'packages', name, 'package.json'));
+      return manifest.name;
+    }),
+  );
+  assert.deepEqual([...STANDARD_PACKAGES].sort(), names.sort());
+});
+
 test('a consumer moves every standard package to the release once, with its own update', async (t) => {
   const fixture = await mkdtemp(path.join(os.tmpdir(), 'standard-self-update-'));
   t.after(() => rm(fixture, { recursive: true, force: true }));
   const consumer = path.join(fixture, 'consumer');
   await cp(path.join(root, 'examples/basic'), consumer, { recursive: true });
   await pinExample(consumer, 'v0.0.0');
+  // `brand` shares the npm scope but has its own versions.
+  const brand = `${standard.npmScope}/brand`;
+  const pinned = await json(path.join(consumer, 'package.json'));
+  pinned.devDependencies[brand] = '0.5.2';
+  await writeFile(path.join(consumer, 'package.json'), `${JSON.stringify(pinned, null, 2)}\n`);
   // A repository's own token may not push workflow files, so a self-update leaves them alone.
   await rm(path.join(consumer, '.github/workflows/standard-update.yml'));
   git(consumer, 'init', '--quiet', '--initial-branch', 'main');
@@ -176,6 +196,7 @@ test('a consumer moves every standard package to the release once, with its own 
   );
   const manifest = await json(path.join(consumer, 'package.json'));
   assert.equal(manifest.devDependencies[`${standard.npmScope}/cli`], version);
+  assert.equal(manifest.devDependencies[brand], '0.5.2');
   const library = await json(path.join(consumer, 'packages/example/package.json'));
   assert.equal(library.devDependencies[`${standard.npmScope}/eslint-config`], version);
   assert.match(
