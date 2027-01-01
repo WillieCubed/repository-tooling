@@ -63,7 +63,13 @@ If the repository adopted the LasVegasForTransit standard before its v0.2.0, del
 `scripts/check-repository-tooling.ts`, and the `check:repository-tooling` script. Keep
 `.williecubed/commit-scopes.txt`.
 
-## 4. Verify and commit
+## 4. Apply the GitHub settings
+
+Delete the repository's own issue forms and pull request template unless its text must differ. Then
+run `pnpm exec cube github --apply`. For a public repository, name the checks its pull requests must
+pass with `--required-check`.
+
+## 5. Verify and commit
 
 ```bash
 pnpm bootstrap

@@ -9,36 +9,44 @@ import { commitScopes, standard } from '../standard.config.ts';
 const root = path.resolve(import.meta.dirname, '..');
 const read = (file) => readFile(path.join(root, file), 'utf8');
 
-test('the pull request template stays human-readable and exact', async () => {
+test('the pull request template keeps its headings and only guides people', async () => {
   const template = await read('community-health/pull_request_template.md');
-  assert.equal(
-    template,
-    `## TL;DR
-
-## Changes
-
-## Follow-ups and Next Work
-`,
-  );
-  assert.doesNotMatch(template, /<!--/);
+  const visible = template.replaceAll(/<!--[\s\S]*?-->/g, '').replaceAll(/\n{2,}/g, '\n\n');
+  assert.equal(visible.trim(), '## TL;DR\n\n## Changes\n\n## Follow-ups and Next Work');
+  assert.match(template, /Testing is never a follow-up/);
+  assert.doesNotMatch(template, /transitmapper:/);
 });
 
 test('the issue forms require actionable information through native fields', async () => {
   const bug = await read('community-health/ISSUE_TEMPLATE/bug.yml');
-  const feature = await read('community-health/ISSUE_TEMPLATE/feature.yml');
+  const proposal = await read('community-health/ISSUE_TEMPLATE/proposal.yml');
   const config = await read('community-health/ISSUE_TEMPLATE/config.yml');
 
-  for (const field of ['reproduction', 'expected', 'actual']) {
+  for (const field of ['happened', 'expected', 'steps', 'version']) {
     assert.match(bug, new RegExp(`id: ${field}`));
   }
-  for (const field of ['problem', 'proposed-change']) {
-    assert.match(feature, new RegExp(`id: ${field}`));
+  for (const field of ['need', 'proposal']) {
+    assert.match(proposal, new RegExp(`id: ${field}`));
   }
   assert.match(bug, /labels:\n {2}- bug/);
-  assert.match(feature, /labels:\n {2}- enhancement/);
+  assert.match(proposal, /labels:\n {2}- enhancement/);
   assert.match(config, /blank_issues_enabled: false/);
-  assert.doesNotMatch(`${bug}\n${feature}`, /^title:\s*["']{2}\s*$/m);
-  assert.doesNotMatch(`${bug}\n${feature}`, /transitmapper:|<!--/);
+  assert.doesNotMatch(`${bug}\n${proposal}`, /^title:\s*["']{2}\s*$/m);
+  assert.doesNotMatch(`${bug}\n${proposal}`, /transitmapper:|<!--/);
+});
+
+test('the shared health files link only to the owner and to each other', async () => {
+  const files = ['CODE_OF_CONDUCT', 'CONTRIBUTING', 'SECURITY', 'SUPPORT'];
+  const forms = await read('community-health/ISSUE_TEMPLATE/config.yml');
+  const texts = await Promise.all(files.map((name) => read(`community-health/${name}.md`)));
+  const shared = `https://github.com/${standard.owner}/.github/blob/main/`;
+  const linked = [forms, ...texts]
+    .join('\n')
+    .matchAll(/https:\/\/github\.com\/[^)\s]+\/blob\/main\/[^)\s]+/g);
+  for (const [link] of linked) {
+    assert.ok(link.startsWith(shared), link);
+    await access(path.join(root, 'community-health', link.slice(shared.length)));
+  }
 });
 
 // The WillieCubed standard's releases start at 0.0.1, and every one has notes. The releases of the

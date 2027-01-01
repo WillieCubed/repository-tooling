@@ -1,33 +1,52 @@
 name: Bug report
-description: Report behavior that did not work as expected.
+description: Something does not work the way it should.
 labels:
   - bug
 body:
-  - type: textarea
-    id: reproduction
+  - type: markdown
     attributes:
-      label: Steps to reproduce
-      description: What is the shortest sequence that demonstrates the problem?
+      value: |
+        Do not report security problems here. Use **Report a vulnerability** on the repository's Security tab.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: Describe what you saw. Copy any error message exactly.
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: Expected behavior
-      description: What should have happened?
+      label: What you expected
+      description: Describe what should have happened instead.
     validations:
       required: true
   - type: textarea
-    id: actual
+    id: steps
     attributes:
-      label: Actual behavior
-      description: What happened instead?
+      label: Steps to reproduce
+      description: List the fewest steps that show the problem.
+      placeholder: |
+        1.
+        2.
+        3.
     validations:
       required: true
-  - type: textarea
-    id: context
+  - type: input
+    id: version
     attributes:
-      label: Additional context
-      description: Add screenshots, logs, links, or other useful context if available.
+      label: Version
+      description: The release or commit you used. For a website, the page address and the date.
     validations:
-      required: false
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Device and system
+      description:
+        The device and operating system, or the browser and its version, if it could matter.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs and screenshots
+      description: Remove personal data, tokens and anything else private first.

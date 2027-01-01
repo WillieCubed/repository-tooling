@@ -1,0 +1,37 @@
+name: Proposal
+description: Suggest something new or a change to how something works.
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Open a proposal before you start a large pull request, so the direction is agreed first.
+  - type: textarea
+    id: need
+    attributes:
+      label: What you are trying to do
+      description: Describe the need and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+      description: Describe how it would work for the person using it.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+      description: Other approaches, or what you do now instead.
+  - type: dropdown
+    id: contribution
+    attributes:
+      label: Would you like to build it?
+      options:
+        - 'Yes'
+        - 'No, I am only proposing it'
+    validations:
+      required: true

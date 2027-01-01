@@ -16,6 +16,8 @@ It needs Node.js 24.20 or newer on the 24 line, and git.
 | `cube deploy [--filter x]`    | `pnpm build`, then `cf deploy` in every cf project, and `wrangler deploy` in every legacy Wrangler app   | 0 done, 2 nothing to deploy |
 | `cube update`                 | Write the files the standard owns from the installed release and migrate the repository to it            | 0 done, 1 unreadable file   |
 | `cube self-update`            | Move the repository to the newest published release through one pull request                             | 0 done, 1 failed            |
+| `cube github`                 | Compare this repository's GitHub settings with the standard; `--apply` corrects them                     | 0 match, 1 differs          |
+| `cube github --all`           | The same for the merge methods only, on every repository the owner has                                   | 0 match, 1 differs          |
 | `cube help`                   | Print usage                                                                                              | 0                           |
 
 `cube check filenames --staged` checks the staged tree, which the pre-commit hook uses.
@@ -43,6 +45,20 @@ manifest declares; `--rotate` takes one name or several separated by commas, and
 
 Through pnpm, the flags pass straight to the script: `pnpm bootstrap --production` and
 `pnpm preflight --production`.
+
+## GitHub settings
+
+`cube github` works on the repository in the current directory; `--repo OWNER/NAME` picks another
+one, and needs no checkout. It uses the machine's `gh` sign-in and refuses repositories of any other
+owner. [GitHub personal accounts](github-personal-accounts.md#repository-settings) lists the
+settings.
+
+| Option                           | Effect                                                                        |
+| -------------------------------- | ----------------------------------------------------------------------------- |
+| `--apply`                        | Correct what differs and read it back                                         |
+| `--required-check <name>,<name>` | Checks a pull request must pass; needed once per public repository, or `none` |
+| `--direct-push`                  | Do not require a pull request on the main branch                              |
+| `--all`                          | Merge methods only, on every repository except forks and archived ones        |
 
 ## Preflight checks
 

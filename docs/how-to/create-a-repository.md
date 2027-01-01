@@ -73,7 +73,16 @@ For a personal web app, include the [PWA baseline](../reference/personal-web-app
 implementation and complete its [verification checklist](verify-a-personal-web-app.md). The
 framework template alone does not establish installation or offline support.
 
-## 4. Commit
+## 4. Apply the GitHub settings
+
+```bash
+pnpm exec cube github --apply
+```
+
+A new repository allows squash merges until this runs. For a public repository, add
+`--required-check Validate`.
+
+## 5. Commit
 
 ```bash
 git restore --staged . && git add <reviewed-paths> && git commit -F <message-file>

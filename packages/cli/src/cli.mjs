@@ -14,6 +14,8 @@
  *                   migrate the repository's own files to it
  *   cube self-update  move the repository to the newest published release
  *                   through one pull request (the Standard update workflow)
+ *   cube github     compare the repository's GitHub settings with the standard;
+ *                   with --apply, correct them
  *
  * A repository's package.json maps its standard scripts to these, so
  * `pnpm bootstrap`, `pnpm preflight`, `pnpm check`, and `pnpm run deploy` behave
@@ -22,6 +24,7 @@
  */
 import { CliError, parseArguments } from './lib/arguments.mjs';
 import { check } from './lib/check/index.mjs';
+import { github } from './lib/github/index.mjs';
 import { bootstrap, deploy, preflight } from './lib/operate.mjs';
 import { selfUpdate } from './lib/self-update/index.mjs';
 import { standard } from './lib/standard.mjs';
@@ -35,6 +38,8 @@ const usage = `Usage:
   ${cli} deploy [--filter <app>] [--dry-run]
   ${cli} update [--dry-run]
   ${cli} self-update [--dry-run]
+  ${cli} github [--repo <owner/name>] [--apply [--required-check <name>[,<name>...]] [--direct-push]]
+  ${cli} github --all [--apply]
 
 Options:
   --production  For bootstrap: set up what platform.json declares. For preflight:
@@ -47,9 +52,21 @@ Options:
                 --dry-run for a legacy app). For update: list what would change
                 without writing. For self-update: commit the update on its branch
                 without pushing or opening a pull request
+  --apply       For github: correct what differs. Without it, nothing is changed
+  --all         For github: only the merge methods, on every repository the owner has
+  --required-check  For github --apply: the checks a pull request must pass, or none
+  --direct-push     For github --apply: do not require a pull request on the main branch
 `;
 
-const commands = { bootstrap, preflight, check, deploy, update, 'self-update': selfUpdate };
+const commands = {
+  bootstrap,
+  preflight,
+  check,
+  deploy,
+  update,
+  'self-update': selfUpdate,
+  github,
+};
 
 try {
   const { command, options } = parseArguments(process.argv.slice(2));

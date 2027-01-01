@@ -39,19 +39,23 @@ async function fakeGh(source) {
 }
 
 test('a complete bug report renders without hidden metadata', async () => {
-  const file = await bodyFile(`# Steps to reproduce
-
-Open the editor and import the same feed twice.
-
-# Expected behavior
-
-The existing import should be replaced.
-
-# Actual behavior
+  const file = await bodyFile(`# What happened
 
 Both imports remain visible.
 
-# Additional context
+# What you expected
+
+The existing import should be replaced.
+
+# Steps to reproduce
+
+Open the editor and import the same feed twice.
+
+# Version
+
+1.4.0
+
+# Device and system
 
 This reproduces in Firefox and Chrome.
 `);
@@ -75,20 +79,20 @@ This reproduces in Firefox and Chrome.
 });
 
 test('an untouched issue prompt is rejected', async () => {
-  const file = await bodyFile(`# Problem
+  const file = await bodyFile(`# What you are trying to do
 
 [Describe the problem]
 
-# Proposed change
+# What you propose
 
 Add a useful improvement.
 
-# Additional context
+# Alternatives you considered
 `);
   const result = run([
     'issue',
     '--type',
-    'feature',
+    'proposal',
     '--title',
     'Make imported route colors easier to distinguish',
     '--body-file',
@@ -197,22 +201,22 @@ The repository now follows the shared standard.
 });
 
 test('a GitHub failure is reported as a runtime failure', async () => {
-  const file = await bodyFile(`# Problem
+  const file = await bodyFile(`# What you are trying to do
 
 Imported stop names are difficult to scan.
 
-# Proposed change
+# What you propose
 
 Group stops by route in the import preview.
 
-# Additional context
+# Alternatives you considered
 `);
   const bin = await fakeGh("process.stderr.write('GitHub is unavailable\\n'); process.exit(1);\n");
   const result = run(
     [
       'issue',
       '--type',
-      'feature',
+      'proposal',
       '--title',
       'Group imported stops by route in the preview',
       '--body-file',
@@ -226,19 +230,23 @@ Group stops by route in the import preview.
 });
 
 test('a stored metadata mismatch is reported without deleting the issue', async () => {
-  const body = `# Steps to reproduce
-
-Import the same feed twice.
-
-# Expected behavior
-
-The existing import is replaced.
-
-# Actual behavior
+  const body = `# What happened
 
 Both imports remain.
 
-# Additional context
+# What you expected
+
+The existing import is replaced.
+
+# Steps to reproduce
+
+Import the same feed twice.
+
+# Version
+
+1.4.0
+
+# Logs and screenshots
 `;
   const file = await bodyFile(body);
   const directory = await mkdtemp(path.join(tmpdir(), 'standard-gh-log-'));

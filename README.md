@@ -22,8 +22,9 @@ It owns the following tooling:
   setup, the git hooks, the files every repository keeps identical, and the `willie-contributions`
   agent plugin);
 - the example repositories under `examples/` that the templates are published from;
-- the issue forms and pull request template published by
-  [`WillieCubed/.github`](https://github.com/WillieCubed/.github);
+- the issue forms, pull request template, contributing guide, security policy, code of conduct and
+  support page published by [`WillieCubed/.github`](https://github.com/WillieCubed/.github);
+- the GitHub repository settings, checked and corrected by `cube github`;
 - the default-branch ruleset definition and repository status checks. Actual host enforcement
   requires supported account capabilities and verified activation.
 

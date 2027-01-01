@@ -381,8 +381,10 @@ test('preflight names the fix for every failing check and passes once they are d
   packageJson.packageManager = `pnpm@${spawnSync('pnpm', ['--version'], { encoding: 'utf8' }).stdout.trim()}`;
   packageJson.engines = { node: `>=${process.versions.node}` };
   await writeFile(packagePath, `${JSON.stringify(packageJson, null, 2)}\n`);
-  const run = () =>
-    spawnSync(process.execPath, [cli, 'preflight'], { cwd: repository, encoding: 'utf8' });
+  // As in CI, so the result does not depend on who is signed in on this machine.
+  const env = { ...process.env, CI: 'true' };
+  const options = { cwd: repository, encoding: 'utf8', env };
+  const run = () => spawnSync(process.execPath, [cli, 'preflight'], options);
 
   const before = run();
   assert.equal(before.status, 1);

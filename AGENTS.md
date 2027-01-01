@@ -1,7 +1,8 @@
 # Working in repository-tooling
 
-Run `pnpm check` after every change. Keep the human-facing templates free of hidden markers and
-agent instructions. `CLAUDE.md` is a symlink to this file; edit this one.
+Run `pnpm check` after every change. Comments in the human-facing templates only guide the person
+writing; keep machine-readable markers and agent instructions out of them. `CLAUDE.md` is a symlink
+to this file; edit this one.
 
 This repository is a pnpm workspace that follows Turborepo conventions. `packages/` holds the shared
 packages JavaScript consumers install: `eslint-config`, `typescript-config`, `prettier-config`,

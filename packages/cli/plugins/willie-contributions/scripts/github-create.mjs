@@ -104,14 +104,18 @@ if (options.kind === 'issue') {
   if (options.type === 'bug') {
     validateSections(
       body,
-      ['Steps to reproduce', 'Expected behavior', 'Actual behavior'],
-      ['Additional context'],
+      ['What happened', 'What you expected', 'Steps to reproduce', 'Version'],
+      ['Device and system', 'Logs and screenshots'],
     );
     label = 'bug';
-  } else if (options.type === 'feature') {
-    validateSections(body, ['Problem', 'Proposed change'], ['Additional context']);
+  } else if (options.type === 'proposal') {
+    validateSections(
+      body,
+      ['What you are trying to do', 'What you propose'],
+      ['Alternatives you considered'],
+    );
     label = 'enhancement';
-  } else fail('--type must be bug or feature.', 2);
+  } else fail('--type must be bug or proposal.', 2);
 } else {
   const subjectError = commitSubjectError(options.title);
   if (subjectError) {
