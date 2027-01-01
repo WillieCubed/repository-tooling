@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { CliError } from '../packages/cli/src/lib/arguments.mjs';
 import { github } from '../packages/cli/src/lib/github/index.mjs';
 import { standard } from '../standard.config.ts';
 
@@ -198,7 +199,27 @@ test('--all fixes only merge methods, and skips forks and archived repositories'
   assert.deepEqual(world.writes, [`PATCH repos/${repo('old')}`]);
   assert.equal(world.repositories.get(repo('old')).data.allow_squash_merge, false);
   assert.equal(world.repositories.get(repo('old')).data.has_wiki, true);
-  assert.match(output, /2 repositories checked, 0 wrong/);
+  assert.match(output, /2 repositories checked, 0 wrong, 0 could not finish/);
+});
+
+test('--all tries a dropped read again and never calls it a wrong setting', async () => {
+  const world = fakeGitHub([
+    { name: 'once', ...RIGHT },
+    { name: 'down', ...RIGHT },
+  ]);
+  const drops = { [`repos/${repo('once')}`]: 1, [`repos/${repo('down')}`]: 2 };
+  const call = (method, endpoint, body) => {
+    if (drops[endpoint] > 0) {
+      drops[endpoint] -= 1;
+      throw new CliError('timeout');
+    }
+    return world.call(method, endpoint, body);
+  };
+  const { output, failed } = await run({ call }, { all: true });
+  assert.equal(failed?.exitCode, 1);
+  assert.doesNotMatch(output, /once/);
+  assert.match(output, /down: could not finish: timeout/);
+  assert.match(output, /1 repositories checked, 0 wrong, 1 could not finish/);
 });
 
 test('a repository of another owner is refused', async () => {

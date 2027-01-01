@@ -103,6 +103,16 @@ function one(call, name, { apply, rules, write }) {
   return left.length;
 }
 
+/** One more try for a read, so a dropped connection is not reported as a wrong setting. */
+function readAgain(call, endpoint) {
+  try {
+    return call('GET', endpoint);
+  } catch (error) {
+    if (!(error instanceof CliError)) throw error;
+    return call('GET', endpoint);
+  }
+}
+
 /** Merge methods on every repository the owner has, except forks and archived ones. */
 function all(call, apply, write) {
   const repositories = call('GET', 'user/repos?affiliation=owner&per_page=100', undefined, {
@@ -112,9 +122,12 @@ function all(call, apply, write) {
     .filter((repository) => ownedByStandard(repository) && !repository.fork && !repository.archived)
     .sort((left, right) => left.full_name.localeCompare(right.full_name));
   let wrong = 0;
+  let failed = 0;
   for (const { full_name: name } of repositories) {
     try {
-      const { body, reasons } = settingsDrift(call('GET', `repos/${name}`), { mergeOnly: true });
+      const { body, reasons } = settingsDrift(readAgain(call, `repos/${name}`), {
+        mergeOnly: true,
+      });
       if (reasons.length === 0) continue;
       if (!apply) {
         wrong += 1;
@@ -122,17 +135,18 @@ function all(call, apply, write) {
         continue;
       }
       call('PATCH', `repos/${name}`, body);
-      const left = settingsDrift(call('GET', `repos/${name}`), { mergeOnly: true }).reasons;
+      const left = settingsDrift(readAgain(call, `repos/${name}`), { mergeOnly: true }).reasons;
       if (left.length > 0) wrong += 1;
       write(`${name}: ${left.length > 0 ? `still wrong: ${left.join(', ')}` : 'fixed'}\n`);
     } catch (error) {
       if (!(error instanceof CliError)) throw error;
-      wrong += 1;
-      write(`${name}: ${error.message}\n`);
+      failed += 1;
+      write(`${name}: could not finish: ${error.message}\n`);
     }
   }
-  write(`${repositories.length} repositories checked, ${wrong} wrong.\n`);
-  return wrong;
+  const checked = repositories.length - failed;
+  write(`${checked} repositories checked, ${wrong} wrong, ${failed} could not finish.\n`);
+  return wrong + failed;
 }
 
 export async function github({

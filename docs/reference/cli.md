@@ -6,19 +6,19 @@ It needs Node.js 24.20 or newer on the 24 line, and git.
 
 ## Commands
 
-| Command                       | Purpose                                                                                                  | Exit code                   |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `cube bootstrap`              | `pnpm install`, then the preflight checks                                                                | as preflight                |
-| `cube bootstrap --production` | The same, then set up everything the repository's `platform.json` declares, asking as it goes            | 0 ready, 1 open, 2 no tty   |
-| `cube preflight`              | Check Node, pnpm, dependencies, git hooks, scopes, GitHub CLI, Cloudflare                                | 0 pass, 1 fail              |
-| `cube preflight --production` | The same, then report whether production has everything `platform.json` declares; changes nothing        | 0 ready, 1 not ready        |
-| `cube check [name ...]`       | The shared repository-shape rules: `filenames`, `contract`, `debt`, `owned`, `platform` (all by default) | 0 pass, 1 fail, 2 bad usage |
-| `cube deploy [--filter x]`    | `pnpm build`, then `cf deploy` in every cf project, and `wrangler deploy` in every legacy Wrangler app   | 0 done, 2 nothing to deploy |
-| `cube update`                 | Write the files the standard owns from the installed release and migrate the repository to it            | 0 done, 1 unreadable file   |
-| `cube self-update`            | Move the repository to the newest published release through one pull request                             | 0 done, 1 failed            |
-| `cube github`                 | Compare this repository's GitHub settings with the standard; `--apply` corrects them                     | 0 match, 1 differs          |
-| `cube github --all`           | The same for the merge methods only, on every repository the owner has                                   | 0 match, 1 differs          |
-| `cube help`                   | Print usage                                                                                              | 0                           |
+| Command                       | Purpose                                                                                                  | Exit code                    |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `cube bootstrap`              | `pnpm install`, then the preflight checks                                                                | as preflight                 |
+| `cube bootstrap --production` | The same, then set up everything the repository's `platform.json` declares, asking as it goes            | 0 ready, 1 open, 2 no tty    |
+| `cube preflight`              | Check Node, pnpm, dependencies, git hooks, scopes, GitHub CLI, Cloudflare                                | 0 pass, 1 fail               |
+| `cube preflight --production` | The same, then report whether production has everything `platform.json` declares; changes nothing        | 0 ready, 1 not ready         |
+| `cube check [name ...]`       | The shared repository-shape rules: `filenames`, `contract`, `debt`, `owned`, `platform` (all by default) | 0 pass, 1 fail, 2 bad usage  |
+| `cube deploy [--filter x]`    | `pnpm build`, then `cf deploy` in every cf project, and `wrangler deploy` in every legacy Wrangler app   | 0 done, 2 nothing to deploy  |
+| `cube update`                 | Write the files the standard owns from the installed release and migrate the repository to it            | 0 done, 1 unreadable file    |
+| `cube self-update`            | Move the repository to the newest published release through one pull request                             | 0 done, 1 failed             |
+| `cube github`                 | Compare this repository's GitHub settings with the standard; `--apply` corrects them                     | 0 match, 1 differs           |
+| `cube github --all`           | The same for the merge methods only, on every repository the owner has                                   | 0 match, 1 differs or unread |
+| `cube help`                   | Print usage                                                                                              | 0                            |
 
 `cube check filenames --staged` checks the staged tree, which the pre-commit hook uses.
 `cube deploy` deploys the repository root and each `apps/*` directory that has a config. A directory
