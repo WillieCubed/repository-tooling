@@ -3,12 +3,14 @@ import { checkBrandTokens } from './brand-tokens.mjs';
 import { checkContract } from './contract.mjs';
 import { checkDebt } from './debt.mjs';
 import { checkFilenames } from './filenames.mjs';
+import { checkMcpOauth } from './mcp-oauth.mjs';
 import { checkOwned } from './owned.mjs';
 import { checkPlatform } from './platform.mjs';
 
 const checks = {
   filenames: checkFilenames,
   'brand-tokens': checkBrandTokens,
+  'mcp-oauth': checkMcpOauth,
   contract: checkContract,
   debt: checkDebt,
   owned: checkOwned,

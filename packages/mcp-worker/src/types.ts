@@ -35,5 +35,17 @@ export interface McpBearerGateOptions {
   nowSeconds?: () => number;
 }
 
+export interface AuthorizationServerDiscoveryOptions {
+  issuerPath?: string;
+  getOAuthServerConfig: () => Promise<unknown>;
+  getOpenIdConfig?: () => Promise<unknown>;
+  serveRootAlias?: boolean;
+}
+
+export interface WorkerCimdFetchOptions {
+  fetchImpl?: typeof fetch;
+  timeoutMs?: number;
+}
+
 export type McpBearerGateResult =
   { ok: true; authInfo: McpAuthInfo } | { ok: false; response: Response };

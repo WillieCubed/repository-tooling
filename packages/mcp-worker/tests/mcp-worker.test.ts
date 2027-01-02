@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
+  createWorkerCimdFetch,
+  getAuthorizationServerMetadataPaths,
   getProtectedResourceMetadataPath,
   getProtectedResourceMetadataUrl,
+  oauthAuthorizationServerMetadataResponse,
   protectedResourceMetadataResponse,
   validateMcpHostHeader,
   validateMcpOriginHeader,
@@ -201,5 +204,180 @@ describe('host and origin validation', () => {
         'metrics.example',
       ])?.status,
     ).toBe(403);
+  });
+});
+
+describe('createWorkerCimdFetch', () => {
+  it('allows public HTTPS GET/HEAD with redirect manual and propagates abort signals', async () => {
+    const fetchMock = vi.fn<typeof fetch>(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ client_id: 'https://client.example/meta.json' }), {
+          status: 200,
+        }),
+      ),
+    );
+    const cimdFetch = createWorkerCimdFetch({ fetchImpl: fetchMock, timeoutMs: 5_000 });
+    const controller = new AbortController();
+
+    const getRes = await cimdFetch('https://client.example/meta.json', {
+      signal: controller.signal,
+    });
+    expect(getRes.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const firstCall = fetchMock.mock.calls[0];
+    expect(firstCall).toBeDefined();
+    const [urlArg, initArg] = firstCall ?? [];
+    expect(urlArg).toBe('https://client.example/meta.json');
+    expect(initArg?.method).toBe('GET');
+    expect(initArg?.redirect).toBe('manual');
+    expect(initArg?.signal).toBeDefined();
+
+    await cimdFetch('https://client.example/meta.json', { method: 'HEAD' });
+    expect(fetchMock.mock.calls[1]?.[1]?.method).toBe('HEAD');
+
+    controller.abort(new Error('cancelled'));
+    expect(initArg?.signal?.aborted).toBe(true);
+  });
+
+  it('rejects non-HTTPS, credentials, non-GET/HEAD methods, and private/local addresses', async () => {
+    const fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(new Response('ok')));
+    const cimdFetch = createWorkerCimdFetch({ fetchImpl: fetchMock });
+
+    const blockedUrls = [
+      'http://client.example/meta.json',
+      'https://user:pass@client.example/meta.json',
+      'https://localhost/meta.json',
+      'https://foo.localhost/meta.json',
+      'https://service.local/meta.json',
+      'https://service.internal/meta.json',
+      'https://0.0.0.1/meta.json',
+      'https://10.0.0.1/meta.json',
+      'https://100.64.0.1/meta.json',
+      'https://127.0.0.1/meta.json',
+      'https://169.254.169.254/latest/meta-data',
+      'https://172.16.0.1/meta.json',
+      'https://192.0.0.1/meta.json',
+      'https://192.0.2.1/meta.json',
+      'https://192.168.1.1/meta.json',
+      'https://198.18.0.1/meta.json',
+      'https://198.51.100.1/meta.json',
+      'https://203.0.113.1/meta.json',
+      'https://224.0.0.1/meta.json',
+      'https://[::]/meta.json',
+      'https://[::1]/meta.json',
+      'https://[fc00::1]/meta.json',
+      'https://[fd12::1]/meta.json',
+      'https://[fe80::1]/meta.json',
+      'https://[ff02::1]/meta.json',
+      'https://[::ffff:127.0.0.1]/meta.json',
+    ];
+
+    for (const url of blockedUrls) {
+      await expect(cimdFetch(url), url).rejects.toThrow(TypeError);
+    }
+
+    await expect(cimdFetch('https://client.example/meta.json', { method: 'POST' })).rejects.toThrow(
+      TypeError,
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('oauthAuthorizationServerMetadataResponse', () => {
+  it('computes RFC 8414 and OIDC path-insertion and root alias paths', () => {
+    expect(getAuthorizationServerMetadataPaths('/api/auth')).toEqual({
+      oauthPath: '/.well-known/oauth-authorization-server/api/auth',
+      openIdPath: '/.well-known/openid-configuration/api/auth',
+      oauthRootAlias: '/.well-known/oauth-authorization-server',
+      openIdRootAlias: '/.well-known/openid-configuration',
+    });
+    expect(getAuthorizationServerMetadataPaths('/')).toEqual({
+      oauthPath: '/.well-known/oauth-authorization-server',
+      openIdPath: '/.well-known/openid-configuration',
+      oauthRootAlias: '/.well-known/oauth-authorization-server',
+      openIdRootAlias: '/.well-known/openid-configuration',
+    });
+  });
+
+  it('serves path-insertion, root aliases, CORS preflight, 405, and undefined for unrelated paths', async () => {
+    const getOAuthServerConfig = vi.fn(() =>
+      Promise.resolve({ issuer: ISSUER_URL, client_id_metadata_document_supported: true }),
+    );
+    const getOpenIdConfig = vi.fn(() =>
+      Promise.resolve({ issuer: ISSUER_URL, userinfo_endpoint: `${ISSUER_URL}/oauth2/userinfo` }),
+    );
+    const options = {
+      issuerPath: '/api/auth',
+      getOAuthServerConfig,
+      getOpenIdConfig,
+    };
+
+    const oauthRes = await oauthAuthorizationServerMetadataResponse(
+      new Request('https://friends.example/.well-known/oauth-authorization-server/api/auth'),
+      options,
+    );
+    expect(oauthRes?.status).toBe(200);
+    expect(oauthRes?.headers.get('cache-control')).toBe('public, max-age=300');
+    expect(oauthRes?.headers.get('access-control-allow-origin')).toBe('*');
+    expect(await oauthRes?.json()).toEqual({
+      issuer: ISSUER_URL,
+      client_id_metadata_document_supported: true,
+    });
+
+    const openIdRes = await oauthAuthorizationServerMetadataResponse(
+      new Request('https://friends.example/.well-known/openid-configuration/api/auth'),
+      options,
+    );
+    expect(openIdRes?.status).toBe(200);
+    expect(await openIdRes?.json()).toEqual({
+      issuer: ISSUER_URL,
+      userinfo_endpoint: `${ISSUER_URL}/oauth2/userinfo`,
+    });
+
+    const oauthAlias = await oauthAuthorizationServerMetadataResponse(
+      new Request('https://friends.example/.well-known/oauth-authorization-server'),
+      options,
+    );
+    expect(oauthAlias?.status).toBe(200);
+
+    const openIdAlias = await oauthAuthorizationServerMetadataResponse(
+      new Request('https://friends.example/.well-known/openid-configuration'),
+      options,
+    );
+    expect(openIdAlias?.status).toBe(200);
+
+    const fallbackOpenId = await oauthAuthorizationServerMetadataResponse(
+      new Request('https://friends.example/.well-known/openid-configuration/api/auth'),
+      { issuerPath: '/api/auth', getOAuthServerConfig },
+    );
+    expect(fallbackOpenId?.status).toBe(200);
+    expect(await fallbackOpenId?.json()).toEqual({
+      issuer: ISSUER_URL,
+      client_id_metadata_document_supported: true,
+    });
+
+    const preflight = await oauthAuthorizationServerMetadataResponse(
+      new Request('https://friends.example/.well-known/oauth-authorization-server/api/auth', {
+        method: 'OPTIONS',
+      }),
+      options,
+    );
+    expect(preflight?.status).toBe(204);
+    expect(preflight?.headers.get('access-control-allow-origin')).toBe('*');
+
+    const post = await oauthAuthorizationServerMetadataResponse(
+      new Request('https://friends.example/.well-known/oauth-authorization-server/api/auth', {
+        method: 'POST',
+      }),
+      options,
+    );
+    expect(post?.status).toBe(405);
+    expect(post?.headers.get('allow')).toBe('GET, OPTIONS');
+
+    const miss = await oauthAuthorizationServerMetadataResponse(
+      new Request('https://friends.example/api/auth/session'),
+      options,
+    );
+    expect(miss).toBeUndefined();
   });
 });
