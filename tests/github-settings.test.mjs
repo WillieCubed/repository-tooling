@@ -30,41 +30,59 @@ const SCANNING = {
 /** A GitHub that remembers settings and rulesets, and logs every write. */
 function fakeGitHub(entries) {
   const repositories = new Map(
-    entries.map(({ name, owner = standard.owner, rulesets = [], reporting = false, ...rest }) => [
-      `${owner}/${name}`,
-      {
-        rulesets,
-        reporting,
-        data: {
-          full_name: `${owner}/${name}`,
-          owner: { login: owner },
-          private: true,
-          fork: false,
-          archived: false,
-          default_branch: 'main',
-          ...rest,
+    entries.map(
+      ({
+        name,
+        owner = standard.owner,
+        rulesets = [],
+        reporting = false,
+        workflowPermissions = {
+          default_workflow_permissions: 'read',
+          can_approve_pull_request_reviews: true,
         },
-      },
-    ]),
+        ...rest
+      }) => [
+        `${owner}/${name}`,
+        {
+          rulesets,
+          reporting,
+          workflowPermissions,
+          data: {
+            full_name: `${owner}/${name}`,
+            owner: { login: owner },
+            private: true,
+            fork: false,
+            archived: false,
+            default_branch: 'main',
+            ...rest,
+          },
+        },
+      ],
+    ),
   );
   const writes = [];
+  function updateRepositoryData(repository, method, body) {
+    if (method === 'PATCH') {
+      const { security_and_analysis: security, ...settings } = body;
+      Object.assign(repository.data, settings);
+      if (security)
+        repository.data.security_and_analysis = {
+          ...repository.data.security_and_analysis,
+          ...security,
+        };
+    }
+    return structuredClone(repository.data);
+  }
   const call = (method, endpoint, body) => {
     if (method !== 'GET') writes.push(`${method} ${endpoint}`);
     if (endpoint.startsWith('user/repos')) return [[...repositories.values()].map((r) => r.data)];
     const [, owner, name, ...rest] = endpoint.split('/');
     const repository = repositories.get(`${owner}/${name}`);
     const resource = rest.join('/');
-    if (resource === '') {
-      if (method === 'PATCH') {
-        const { security_and_analysis: security, ...settings } = body;
-        Object.assign(repository.data, settings);
-        if (security)
-          repository.data.security_and_analysis = {
-            ...repository.data.security_and_analysis,
-            ...security,
-          };
-      }
-      return structuredClone(repository.data);
+    if (resource === '') return updateRepositoryData(repository, method, body);
+    if (resource === 'actions/permissions/workflow') {
+      if (method === 'PUT') repository.workflowPermissions = { ...body };
+      return structuredClone(repository.workflowPermissions);
     }
     if (resource === 'private-vulnerability-reporting') {
       if (method === 'PUT') repository.reporting = true;
@@ -227,4 +245,35 @@ test('a repository of another owner is refused', async () => {
   const { failed } = await run(world, { repo: 'SomeoneElse/theirs', apply: true });
   assert.equal(failed.exitCode, 2);
   assert.deepEqual(world.writes, []);
+});
+
+test('GitHub Actions pull request permission is checked and enabled without changing default permissions', async () => {
+  const world = fakeGitHub([
+    {
+      name: 'private-app',
+      ...RIGHT,
+      workflowPermissions: {
+        default_workflow_permissions: 'read',
+        can_approve_pull_request_reviews: false,
+      },
+    },
+  ]);
+  const check = await run(world, { repo: repo('private-app') });
+  assert.equal(check.failed?.exitCode, 1);
+  assert.match(check.output, /wrong: GitHub Actions cannot open pull requests/);
+  assert.deepEqual(world.writes, []);
+
+  const first = await run(world, { repo: repo('private-app'), apply: true });
+  assert.equal(first.failed, null);
+  assert.match(first.output, /fixed: GitHub Actions cannot open pull requests/);
+  assert.deepEqual(world.writes, [`PUT repos/${repo('private-app')}/actions/permissions/workflow`]);
+  assert.deepEqual(world.repositories.get(repo('private-app')).workflowPermissions, {
+    default_workflow_permissions: 'read',
+    can_approve_pull_request_reviews: true,
+  });
+
+  const second = await run(world, { repo: repo('private-app'), apply: true });
+  assert.equal(second.failed, null);
+  assert.match(second.output, /matches the standard/);
+  assert.equal(world.writes.length, 1);
 });

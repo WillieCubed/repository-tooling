@@ -49,6 +49,16 @@ function inspect(call, name, options) {
       reasons: settings.reasons,
       fix: () => call('PATCH', base, settings.body),
     });
+  const workflow = call('GET', `${base}/actions/permissions/workflow`);
+  if (workflow?.can_approve_pull_request_reviews !== true)
+    problems.push({
+      reasons: ['GitHub Actions cannot open pull requests'],
+      fix: () =>
+        call('PUT', `${base}/actions/permissions/workflow`, {
+          default_workflow_permissions: workflow?.default_workflow_permissions ?? 'read',
+          can_approve_pull_request_reviews: true,
+        }),
+    });
   if (repository.private) return { repository, problems };
 
   if (call('GET', `${base}/private-vulnerability-reporting`)?.enabled !== true)
