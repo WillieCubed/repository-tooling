@@ -1,4 +1,5 @@
 import { CliError } from '../arguments.mjs';
+import { checkBrandTokens } from './brand-tokens.mjs';
 import { checkContract } from './contract.mjs';
 import { checkDebt } from './debt.mjs';
 import { checkFilenames } from './filenames.mjs';
@@ -7,6 +8,7 @@ import { checkPlatform } from './platform.mjs';
 
 const checks = {
   filenames: checkFilenames,
+  'brand-tokens': checkBrandTokens,
   contract: checkContract,
   debt: checkDebt,
   owned: checkOwned,
