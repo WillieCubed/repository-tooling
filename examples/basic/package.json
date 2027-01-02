@@ -21,8 +21,8 @@
     "*": "prettier --write --ignore-unknown"
   },
   "devDependencies": {
-    "@williecubed/cli": "0.0.9",
-    "@williecubed/prettier-config": "0.0.9",
+    "@williecubed/cli": "0.0.10",
+    "@williecubed/prettier-config": "0.0.10",
     "lint-staged": "catalog:",
     "markdownlint-cli2": "catalog:",
     "markdownlint-rule-relative-links": "catalog:",
