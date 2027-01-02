@@ -1,9 +1,26 @@
 # MCP edge contract
 
 Every WillieCubed Cloudflare Worker that exposes a Model Context Protocol (MCP) endpoint over
-Streamable HTTP uses `@williecubed/mcp-worker` for discovery, authorization checks, and header
-validation. Keeping these rules in one package prevents individual repositories from drifting into
-weak token validation or broken OAuth discovery paths.
+Streamable HTTP installs `@williecubed/mcp-worker` for discovery, authorization checks, and header
+validation. Never vendor a local copy of `packages/mcp-worker` outside `repository-tooling`. Keeping
+these rules in one package prevents individual repositories from drifting into weak token validation
+or broken OAuth discovery paths.
+
+## OAuth 2.1 Authorization Server contract (CIMD + RFC 8414)
+
+Every WillieCubed Worker that runs `@better-auth/oauth-provider` as an OAuth 2.1 Authorization
+Server for MCP clients enables Client ID Metadata Documents (CIMD) and RFC 8414 path-insertion
+discovery:
+
+- Install `@better-auth/cimd` matching the `better-auth` catalog version and register
+  `cimd({ fetchClientMetadataResource: createWorkerCimdFetch(), metadataProfile: 'mcp-2026-07-28' })`.
+- Pair `createWorkerCimdFetch` with Cloudflare's `global_fetch_strictly_public` compatibility flag
+  so DNS-resolved public routing is enforced at the Worker network boundary alongside URL, method,
+  credential, and redirect checks.
+- Mount `oauthAuthorizationServerMetadataResponse` from `@williecubed/mcp-worker` in the Worker
+  `fetch` handler so sub-path issuers (such as `/api/auth`) answer RFC 8414 and OpenID Connect
+  path-insertion probes (`/.well-known/oauth-authorization-server/api/auth` and
+  `/.well-known/openid-configuration/api/auth`) as well as root aliases.
 
 ## Protected Resource Metadata (RFC 9728)
 
@@ -21,12 +38,17 @@ may also respond for older clients.
 
 Responses handle:
 
-- `GET`: HTTP `200` JSON with `resource`, `authorization_servers`, `bearer_methods_supported`, and
-  minimal `scopes_supported` (plus optional `resource_name` and `resource_documentation`),
+- `GET`: HTTP `200` JSON with `resource`, `authorization_servers`, `bearer_methods_supported`,
+  `scopes_supported`, and `resource_documentation` (plus optional `resource_name`),
   `Cache-Control: public, max-age=300`, and permissive CORS headers.
 - `OPTIONS`: HTTP `204` CORS preflight allowing `GET, OPTIONS` and the `Authorization`,
   `Content-Type`, and `MCP-Protocol-Version` headers.
 - All other methods: HTTP `405` with `Allow: GET, OPTIONS`.
+
+`scopes_supported` must advertise every scope enforced by `requireScopes(...)` in the server.
+Unauthenticated HTTP `401` challenges still request only the minimal baseline scope (such as
+`metrics:read`), and higher-privilege operations trigger HTTP `403` `insufficient_scope` step-up
+challenges. `documentationUrl` is required so discovery publishes `resource_documentation`.
 
 The discovery document exposes no application data. It exists so unauthenticated clients learn where
 to obtain an access token.
@@ -78,3 +100,29 @@ shapes.
   overwrite `--wc-*` color roles.
 - Use sentence case for labels, chips, badges, and headings. Never introduce raw hex palettes,
   framework defaults, or `text-transform: uppercase`.
+
+## Protocol `2026-07-28` server metadata and capabilities
+
+- Declare `websiteUrl` and `icons` on `new McpServer(...)` and attach `icons` to registered tools,
+  resources, resource templates, and prompts.
+- Use URL-mode elicitation (`inputRequired.elicitUrl`) whenever a workflow requires out-of-band
+  browser authorization or credentials that must not pass through the model context. Check that
+  `clientCapabilities.elicitation.url` is declared before returning a URL elicitation request; empty
+  `elicitation: {}` indicates form elicitation only.
+- Emit `notifications/progress` via `ctx.mcpReq.notify(...)` when a synchronous caller supplies
+  `_meta.progressToken` on multi-step batch operations, and update task `statusMessage` for async
+  task execution.
+- Support resumable `TaskStore.update` for durable tasks that transition through `input_required`.
+- Do not wire MCP protocol logging (`logging/setLevel` or `ctx.mcpReq.log`). It is deprecated in MCP
+  `2026-07-28` (SEP-2577); use Cloudflare Worker observability logs instead.
+
+## Verification
+
+`cube check mcp-oauth` runs inside `pnpm check` and enforces the shared rules above:
+
+- Rejects vendored copies of `packages/mcp-worker` outside `WillieCubed/repository-tooling`.
+- Requires `@better-auth/cimd` with `metadataProfile: 'mcp-2026-07-28'` and RFC 8414 discovery in
+  any workspace depending on `@better-auth/oauth-provider`.
+- Requires `scopesSupported` (covering every `requireScopes(...)` literal), `documentationUrl`, and
+  `new McpServer(...)` `websiteUrl` and `icons` in any workspace serving Protected Resource Metadata
+  alongside `@modelcontextprotocol/server`.
